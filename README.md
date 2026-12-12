@@ -122,4 +122,4 @@ No patient data is stored in this repository. The models were trained on the ope
 
 > Johnson, A., Pollard, T., Badawi, O., & Raffa, J. (2021). eICU Collaborative Research Database Demo (version 2.0.1). PhysioNet. https://doi.org/10.13026/4mxk-na84
 
-This version was written with AI assistance (Claude).
+Built with Python and developed with AI assistance.

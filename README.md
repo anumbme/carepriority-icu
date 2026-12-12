@@ -8,7 +8,7 @@ An AI-based decision support **prototype** for intensive care. It monitors vital
 
 ## Demo
 
-Open [`docs/index.html`](docs/index.html) in a browser. It works offline, all patients in it are made up, and nothing is sent to anyone. Press **Play** to let time run: the condition of some patients changes, and alarms appear.
+**[Try the live demo](https://anumbme.github.io/carepriority-demo/)**, or open [`docs/index.html`](docs/index.html) in a browser. It works offline, all patients in it are made up, and nothing is sent to anyone. Press **Play** to let time run: the condition of some patients changes, and alarms appear.
 
 - **Overview:** key numbers, insights and all patients, with alarms first
 - **Patient page:** forecast graph, vital signs, blood tests, history and a list of events

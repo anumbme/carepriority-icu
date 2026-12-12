@@ -1,0 +1,63 @@
+{
+  "patients": 1205,
+  "hospitals": 186,
+  "deaths": 117,
+  "hours_from_prediction_to_death": {
+    "shortest": 0.8,
+    "median": 89.1
+  },
+  "auc_in_unseen_hospitals": {
+    "CarePriority model": {
+      "auc": 0.78,
+      "range": [
+        0.741,
+        0.818
+      ]
+    },
+    "Simple vital-sign score": {
+      "auc": 0.705,
+      "range": [
+        0.656,
+        0.749
+      ]
+    },
+    "Age only": {
+      "auc": 0.666,
+      "range": [
+        0.619,
+        0.707
+      ]
+    }
+  },
+  "auc_gain_of_model_over": {
+    "Simple vital-sign score": [
+      0.032,
+      0.118
+    ],
+    "Age only": [
+      0.065,
+      0.17
+    ]
+  },
+  "auc_with_shuffled_outcomes": 0.502,
+  "auc_on_training_data": 0.806,
+  "brier_score": 0.0757,
+  "brier_score_if_everyone_gets_the_average": 0.0877,
+  "levels": {
+    "high": {
+      "patients": 81,
+      "died": 32,
+      "average_predicted_risk": 0.406
+    },
+    "medium": {
+      "patients": 302,
+      "died": 45,
+      "average_predicted_risk": 0.153
+    },
+    "low": {
+      "patients": 822,
+      "died": 40,
+      "average_predicted_risk": 0.046
+    }
+  }
+}

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CarePriority demo</title>
+<style>
+:root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#5c5c5c;--line:#dedede;--grid:#e7e7e7;--series:#257de0;--accent:#1b64be;--soft:#eaf2fc;
+--high:#dc3c3d;--medium:#fbb315;--low:#0aac23}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#a8a8a8;--line:#383838;--grid:#303030;--series:#338ced;--accent:#84b9f3;--soft:#16263a}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
+header,main,footer{max-width:1200px;margin:0 auto;padding:16px 20px}h1{font-size:22px;margin:0}h2{font-size:20px;margin:0}h3{font-size:15px;margin:0 0 8px}p{margin:4px 0}
+.quiet{color:var(--ink2);font-size:14px}.notice{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--surface);padding:10px 14px;border-radius:6px;margin-top:12px}
+main{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
+ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.patient{width:100%;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;display:grid;grid-template-columns:1fr 76px;gap:2px 10px}
+.patient:hover{border-color:var(--accent)}.patient[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.risk{font-weight:700;font-variant-numeric:tabular-nums}.level{display:inline-flex;align-items:center;gap:6px;font-size:14px}.level svg{flex:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+.top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.big{font-size:34px;font-weight:700;line-height:1.1}
+.vitals{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:18px}.vital{position:relative}.vital svg{display:block;width:100%;height:74px;touch-action:pan-y}
+.vital-head{display:flex;justify-content:space-between;gap:8px}.vital-head b{font-variant-numeric:tabular-nums}
+.tip{position:absolute;top:24px;background:var(--ink);color:var(--surface);font-size:12px;padding:3px 7px;border-radius:4px;pointer-events:none;white-space:nowrap;transform:translateX(-50%)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--grid);vertical-align:top}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}th{color:var(--ink2);font-weight:600}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.actions button{font:inherit;border-radius:6px;padding:8px 14px;border:1px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer}
+.actions .main{background:#1b64be;border-color:#1b64be;color:#fff}summary{cursor:pointer;color:var(--accent)}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<h1>CarePriority</h1>
+<p class="quiet">Which intensive care patients should be reviewed first?</p>
+<div class="notice"><b>Demo with made-up patients.</b> Research prototype, not a medical device. Never use it for real care decisions.</div>
+</header>
+<main>
+<section aria-labelledby="queue-title"><h2 id="queue-title">Review queue</h2><p class="quiet">Highest estimated risk first, after 24 hours in intensive care</p><ol id="queue"></ol></section>
+<section id="detail" aria-live="polite"></section>
+</main>
+<footer class="quiet" id="about"></footer>
+<script>
+const DATA = __DATA__;
+const VITALS = [["heart_rate","Heart rate","/min",0],["resp_rate","Breathing rate","/min",0],["spo2","Oxygen saturation","%",0],["sbp","Systolic blood pressure","mmHg",0],["temperature","Temperature","°C",1]];
+const LEVELS = {high:["High","M6 1 12 12H0Z"],medium:["Medium","M6 0 12 6 6 12 0 6Z"],low:["Low","M6 0a6 6 0 1 0 .01 0Z"]};
+const status = DATA.patients.map(() => "open");
+let chosen = 0;
+
+function el(tag, options = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(options)) key in node ? node[key] = value : node.setAttribute(key, value);
+  node.append(...children);
+  return node;
+}
+function svg(tag, attributes, ...children) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  node.append(...children);
+  return node;
+}
+const percent = v => Math.round(v * 100) + " %";
+function levelTag(level) {
+  const [text, shape] = LEVELS[level];
+  return el("span", {className: "level"}, svg("svg", {width: 12, height: 12, viewBox: "0 0 12 12", "aria-hidden": "true"}, svg("path", {d: shape, fill: `var(--${level})`})), text);
+}
+const STATUS = {open: "Waiting for nurse review", confirmed: "Concern confirmed by nurse", notified: "Doctor notified (simulated)", dismissed: "Reviewed: no concern now"};
+
+function drawQueue() {
+  document.getElementById("queue").replaceChildren(...DATA.patients.map((p, i) => el("li", {}, el("button",
+    {className: "patient", type: "button", ariaPressed: String(i === chosen), onclick: () => { chosen = i; draw(); }},
+    el("b", {}, p.name), el("span", {className: "risk"}, percent(p.risk)),
+    el("span", {className: "quiet"}, p.story), levelTag(p.level),
+    el("span", {className: "quiet"}, STATUS[status[i]])))));
+}
+function chart(values, [, label, unit, digits]) {
+  const W = 240, H = 74, low = Math.min(...values), high = Math.max(...values), span = Math.max(high - low, digits ? 1 : 8), middle = (high + low) / 2;
+  const x = i => 4 + i * (W - 8) / (values.length - 1), y = v => H / 2 - (v - middle) / span * (H - 20);
+  const line = svg("line", {y1: 0, y2: H, stroke: "var(--ink2)", "stroke-width": 1, visibility: "hidden"});
+  const dot = svg("circle", {r: 4, fill: "var(--series)", stroke: "var(--surface)", "stroke-width": 2, cx: x(values.length - 1), cy: y(values.at(-1))});
+  const plot = svg("svg", {viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", role: "img", "aria-label": `${label}: from ${values[0]} to ${values.at(-1)} ${unit} over 24 hours`},
+    svg("line", {x1: 0, x2: W, y1: H - 1, y2: H - 1, stroke: "var(--grid)"}), line,
+    svg("polyline", {points: values.map((v, i) => `${x(i)},${y(v)}`).join(" "), fill: "none", stroke: "var(--series)", "stroke-width": 2, "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke"}), dot);
+  const tip = el("div", {className: "tip", hidden: true});
+  plot.onpointermove = event => {
+    const box = plot.getBoundingClientRect(), i = Math.max(0, Math.min(values.length - 1, Math.round(((event.clientX - box.left) / box.width * W - 4) / (W - 8) * (values.length - 1))));
+    line.setAttribute("x1", x(i)); line.setAttribute("x2", x(i)); line.setAttribute("visibility", "visible");
+    dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(values[i]));
+    tip.hidden = false; tip.textContent = `${values[i].toFixed(digits)} ${unit}, hour ${i}`;
+    tip.style.left = Math.max(55, Math.min(box.width - 55, x(i) / W * box.width)) + "px";
+  };
+  plot.onpointerleave = () => { tip.hidden = true; line.setAttribute("visibility", "hidden"); dot.setAttribute("cx", x(values.length - 1)); dot.setAttribute("cy", y(values.at(-1))); };
+  return el("div", {className: "vital"}, el("div", {className: "vital-head"}, el("span", {}, label), el("b", {}, `${values.at(-1).toFixed(digits)} ${unit}`)), plot, tip);
+}
+function table(head, rows) {
+  const cells = (tag, row) => row.map((c, i) => el(tag, {className: i ? "n" : ""}, c));
+  return el("div", {className: "scroll"}, el("table", {}, el("thead", {}, el("tr", {}, ...cells("th", head))), el("tbody", {}, ...rows.map(r => el("tr", {}, ...cells("td", r))))));
+}
+function reasons(p, sign, title) {
+  const rows = p.reasons.filter(r => r.effect * sign >= 0.1).slice(0, 4);
+  const body = rows.length ? table(["Measurement", "Patient", "Average in training data"], rows.map(r => [r.label, `${r.value} ${r.unit}`, `${r.average} ${r.unit}`])) : el("p", {className: "quiet"}, "Nothing stands out.");
+  return el("div", {style: "margin-bottom:14px"}, el("h3", {}, title), body);
+}
+function review(i) {
+  const set = value => () => { status[i] = value; draw(); document.querySelector("#review button")?.focus(); };
+  const button = (text, value, main) => el("button", {type: "button", className: main ? "main" : "", onclick: set(value)}, text);
+  const options = {
+    open: [button("Confirm concern", "confirmed", true), button("No concern now", "dismissed")],
+    confirmed: [button("Notify doctor (simulated)", "notified", true), button("Undo", "open")],
+    notified: [button("Reset", "open")], dismissed: [button("Review again", "open")]};
+  return el("div", {className: "card", id: "review"}, el("h3", {}, "Nurse review"),
+    el("p", {}, STATUS[status[i]]), el("p", {className: "quiet"}, "The software only suggests an order. A doctor is notified only after a nurse has confirmed the concern."),
+    el("div", {className: "actions"}, ...options[status[i]]));
+}
+function drawDetail() {
+  const p = DATA.patients[chosen];
+  document.getElementById("detail").replaceChildren(
+    el("div", {className: "card top"}, el("div", {}, el("h2", {}, p.name), el("p", {}, `${p.story}, ${p.age} years`), levelTag(p.level)),
+      el("div", {}, el("div", {className: "big"}, percent(p.risk)), el("div", {className: "quiet"}, "estimated risk of dying in hospital"))),
+    review(chosen),
+    el("div", {className: "card"}, reasons(p, 1, "What raises the estimate"), reasons(p, -1, "What lowers the estimate"),
+      el("p", {className: "quiet"}, "These are patterns the model learned, not causes and not advice on treatment. Some contradict medical knowledge: the model counts fever and low bicarbonate as slightly lowering the risk.")),
+    el("div", {className: "card"}, el("h3", {}, "First 24 hours"), el("div", {className: "vitals"}, ...VITALS.map(v => chart(p.vitals[v[0]], v))),
+      el("details", {style: "margin-top:14px"}, el("summary", {}, "Show as table"),
+        table(["Hour", ...VITALS.map(v => `${v[1]} (${v[2]})`)], p.vitals.heart_rate.map((_, h) => [String(h), ...VITALS.map(v => p.vitals[v[0]][h].toFixed(v[3]))])))));
+}
+function draw() { drawQueue(); drawDetail(); }
+const t = DATA.test;
+document.getElementById("about").replaceChildren(
+  el("p", {}, `Levels: high from ${percent(DATA.high)}, medium from ${percent(DATA.medium)}. The model was trained on ${t.patients} real, de-identified patients from the open eICU demo and tested on hospitals it had not seen (AUC ${t.auc.toFixed(2)}; 0.5 is guessing, 1.0 is perfect).`),
+  el("p", {}, `It misses people: in that test, ${t.low_died} of the ${t.deaths} patients who died had been rated low. A low rating never means a patient is safe.`));
+draw();
+</script>
+</body>
+</html>

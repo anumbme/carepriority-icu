@@ -6,10 +6,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from carepriority import dashboard, data, evaluate, model, synthetic
+from carepriority import dashboard, data, evaluate, model, monitor, synthetic
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL = json.loads((ROOT / "model.json").read_text(encoding="utf-8"))
+MONITOR = json.loads((ROOT / "monitor.json").read_text(encoding="utf-8"))
 RESULTS = json.loads((ROOT / "results.json").read_text(encoding="utf-8"))
 
 
@@ -34,7 +35,7 @@ def made_up_cohort(n=240, seed=0):
 
 
 def test_nothing_after_24_hours_is_used():
-    early = next(synthetic.patients())[3]
+    early = next(synthetic.patients())[2].query("hour < 24")
     late = events(("heart_rate", 24, 200), ("sbp", 30, 45), ("lactate", 25, 30), ("spo2", 24.01, 60))
     assert data.make_features(pd.concat([early, late]), 60) == data.make_features(early, 60)
     assert data.vital_sign_score(pd.concat([early, late])) == data.vital_sign_score(early)
@@ -105,21 +106,81 @@ def test_evaluation_finds_a_real_signal_but_invents_none():
     assert abs(np.mean(shuffled) - 0.5) < 0.06
 
 
-def test_exported_model_gives_the_same_risk(tmp_path):
+def test_exported_model_gives_the_same_risk():
     table = made_up_cohort()
     table.loc[::7, "lactate_max"] = np.nan
     x = table[data.FEATURES].to_numpy(float)
     fitted = model.build_model().fit(x, table["died"])
-    model.export(fitted, tmp_path / "m.json", 1, 1)
-    saved = json.loads((tmp_path / "m.json").read_text(encoding="utf-8"))
+    saved = json.loads(json.dumps(model.fitted_numbers(fitted, 1, 1)))
     own = [model.score(saved, row)["risk"] for row in table[data.FEATURES].to_dict("records")]
     assert np.allclose(own, fitted.predict_proba(x)[:, 1])
 
 
+def demo(number=0):
+    _, story, events = list(synthetic.patients())[number]
+    return story, events
+
+
+@pytest.mark.parametrize("hour", [24, 30, 36])
+def test_monitoring_never_uses_the_future(hour):
+    story, events = demo(5)
+    full = dashboard._hour(MONITOR, monitor.hourly_grid(events, 36), events[events["name"].isin(data.LABS)], story["age"], hour)
+    known = events[events["hour"] < hour]
+    cut = dashboard._hour(MONITOR, monitor.hourly_grid(known, 36), known[known["name"].isin(data.LABS)], story["age"], hour)
+    assert full == cut
+
+
+def test_values_typed_in_late_are_not_used():
+    row = events(("heart_rate", 3.2, 80), ("heart_rate", 4.2, 150)).assign(known_hour=[3.4, 9.0])
+    grid = monitor.hourly_grid(row, 12)
+    assert grid[0, 3] == 80 and np.isnan(grid[0, 4])
+    lab = events(("lactate", 5, 9.0)).assign(known_hour=[8.0])
+    assert np.isnan(monitor.lab_features(lab, 7)["lactate_last"]) and monitor.lab_features(lab, 9)["lactate_last"] == 9
+
+
+def test_old_vital_signs_count_as_missing():
+    grid = np.full((len(data.VITALS), 12), np.nan)
+    grid[0, 2] = 80
+    assert monitor.vital_features(grid, 6)["heart_rate_now"] == 80
+    assert np.isnan(monitor.vital_features(grid, 8)["heart_rate_now"])
+
+
+@pytest.mark.parametrize("name, value, danger", [
+    ("sbp", 89, True), ("sbp", 90, False), ("spo2", 89, True), ("heart_rate", 130, False), ("heart_rate", 131, True),
+    ("heart_rate", 39, True), ("resp_rate", 31, True), ("resp_rate", 30, False), ("sbp", np.nan, False),
+])
+def test_danger_limits(name, value, danger):
+    assert bool(monitor.is_danger(name, value)) == danger
+
+
+def test_warnings_are_tested_only_where_they_are_news():
+    base = {f"{n}_now": v for n, v in zip(monitor.DANGER, (80, 16, 97, 120))}
+    table = pd.DataFrame([{**base, "measured": True, "in_danger_now": False}, {**base, "measured": True, "in_danger_now": True},
+                          {**base, "measured": False, "in_danger_now": False}])
+    assert len(monitor.warning_rows(table)) == 1
+
+
+def test_forecast_range_is_ordered_and_grows():
+    story, people = demo(5)
+    row = monitor.features(monitor.hourly_grid(people, 36), people[people["name"].isin(data.LABS)], story["age"], 30)
+    for name in data.VITALS:
+        steps = monitor.predict_vital(MONITOR, name, row)
+        assert len(steps) == monitor.AHEAD and all(low <= middle <= high for low, middle, high in steps)
+        assert steps[-1][2] - steps[-1][0] > steps[0][2] - steps[0][0]
+
+
 def test_dashboard_is_current_and_shows_only_made_up_patients(tmp_path):
-    queue = dashboard.build(MODEL, RESULTS, tmp_path / "index.html")
+    people = dashboard.build(MODEL, MONITOR, RESULTS, tmp_path / "index.html")
     page = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert page == (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
-    assert all(re.fullmatch(r"Demo patient \d\d", p["name"]) for p in queue)
-    assert [p["risk"] for p in queue] == sorted((p["risk"] for p in queue), reverse=True)
+    assert all(re.fullmatch(r"Demo patient \d\d", p["name"]) for p in people)
     assert "Demo with made-up patients" in page and "https://" not in page
+
+
+def test_readme_matches_the_results():
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    stay, warning, forecast = RESULTS["stay"], RESULTS["warning"], RESULTS["forecast"]["sbp"]["6 h"]
+    for number in (f"{stay['patients']:,}", f"{stay['auc_in_unseen_hospitals']['CarePriority model']['auc']:.2f}",
+                   f"{warning['moments']:,}", f"{warning['levels']['low']['danger_followed']} of the {warning['new_danger_values']:,}",
+                   str(forecast["average_error"]), str(forecast["average_error_if_unchanged"])):
+        assert number in readme

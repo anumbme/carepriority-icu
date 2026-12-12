@@ -95,34 +95,36 @@ def make_features(events, age):
     return {name: row[name] for name in FEATURES}
 
 
-def vital_sign_score(events):
-    """Simplified early warning score from the last vital signs in the window.
+_TOP = float("inf")
+# Published NEWS2 bands: (upper limit, points)
+NEWS2_BANDS = {
+    "resp_rate": [(8, 3), (11, 1), (20, 0), (24, 2), (_TOP, 3)],
+    "spo2": [(91, 3), (93, 2), (95, 1), (_TOP, 0)],
+    "sbp": [(90, 3), (100, 2), (110, 1), (219, 0), (_TOP, 3)],
+    "heart_rate": [(40, 3), (50, 1), (90, 0), (110, 1), (130, 2), (_TOP, 3)],
+    "temperature": [(35.0, 3), (36.0, 1), (38.0, 0), (39.0, 1), (_TOP, 2)],
+}
 
-    Uses the published NEWS2 bands for five vital signs. Oxygen therapy and
-    consciousness are left out, so this is NOT a full NEWS2 score.
+
+def vital_points(values):
+    """Simplified early warning score from a dictionary of current vital signs.
+
+    Oxygen therapy and consciousness are left out, so this is NOT a full NEWS2 score.
     """
-    last = in_window(events).groupby("name")["value"].last()
+    total = 0
+    for name, bands in NEWS2_BANDS.items():
+        value = values.get(name)
+        if value is None or np.isnan(value):
+            continue
+        # Rounded to the precision on which the bands are defined.
+        value = round(value, 1 if name == "temperature" else 0)
+        total += next(points for upper, points in bands if value <= upper)
+    return total
 
-    def band(name, limits):
-        if name not in last:
-            return 0
-        for upper, points in limits:
-            if last[name] <= upper:
-                return points
-        raise ValueError(name)
 
-    top = float("inf")
-    # Values are rounded to the precision on which the NEWS2 bands are defined.
-    for name in last.index:
-        last[name] = round(last[name], 1 if name == "temperature" else 0)
-    return (
-        band("resp_rate", [(8, 3), (11, 1), (20, 0), (24, 2), (top, 3)])
-        + band("spo2", [(91, 3), (93, 2), (95, 1), (top, 0)])
-        + band("sbp", [(90, 3), (100, 2), (110, 1), (219, 0), (top, 3)])
-        + band("heart_rate", [(40, 3), (50, 1), (90, 0), (110, 1), (130, 2), (top, 3)])
-        + band("temperature", [(35.0, 3), (36.0, 1), (38.0, 0), (39.0, 1), (top, 2)])
-    )
-
+def vital_sign_score(events):
+    """The same score for the last vital signs in the 24-hour window."""
+    return vital_points(in_window(events).groupby("name")["value"].last().to_dict())
 
 def select_stays(patient):
     """One first ICU admission per patient: adults still in the ICU after 24 hours."""
@@ -146,9 +148,9 @@ def _long(table, columns):
     return pd.concat(parts)
 
 
-def load_events(folder, stay_ids):
+def load_events(folder, stay_ids, hours=WINDOW_HOURS):
     """Vital signs and blood tests of the chosen stays, with hours since ICU admission."""
-    folder, limit = Path(folder), WINDOW_HOURS * 60
+    folder, limit = Path(folder), hours * 60
 
     def read(name, time, columns):
         table = pd.read_csv(folder / f"{name}.csv.gz", usecols=["patientunitstayid", time, *columns], low_memory=False)
@@ -160,17 +162,20 @@ def load_events(folder, stay_ids):
     pairs = zip(notes["nursingchartcelltypevallabel"], notes["nursingchartcelltypevalname"])
     notes = notes.assign(name=[CHARTED.get(p) for p in pairs],
                          value=pd.to_numeric(notes["nursingchartvalue"], errors="coerce"),
-                         minute=notes["nursingchartoffset"])
+                         minute=notes["nursingchartoffset"],
+                         entered=notes["nursingchartentryoffset"])
     labs = read("lab", "labresultoffset", ["labname", "labresult"])
     labs = labs.assign(name=labs["labname"].map(LAB_NAMES), value=labs["labresult"], minute=labs["labresultoffset"])
 
     columns = ["patientunitstayid", "name", "minute", "value"]
     events = pd.concat([
-        notes[columns], labs[columns],
+        notes[[*columns, "entered"]], labs[columns],
         _long(read("vitalPeriodic", "observationoffset", list(MONITOR)), MONITOR)[columns],
         _long(read("vitalAperiodic", "observationoffset", list(CUFF)), CUFF)[columns],
-    ]).dropna()
+    ]).dropna(subset=["name", "value"])
     events["hour"] = events["minute"] / 60
+    # When a value became known: nurses sometimes type in a value hours later.
+    events["known_hour"] = events["entered"].fillna(events["minute"]) / 60
     return events
 
 

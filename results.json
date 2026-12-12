@@ -1,63 +1,210 @@
 {
-  "patients": 1205,
-  "hospitals": 186,
-  "deaths": 117,
-  "hours_from_prediction_to_death": {
-    "shortest": 0.8,
-    "median": 89.1
-  },
-  "auc_in_unseen_hospitals": {
-    "CarePriority model": {
-      "auc": 0.78,
-      "range": [
-        0.741,
-        0.818
+  "stay": {
+    "patients": 1205,
+    "hospitals": 186,
+    "deaths": 117,
+    "hours_from_prediction_to_death": {
+      "shortest": 0.8,
+      "median": 89.1
+    },
+    "auc_in_unseen_hospitals": {
+      "CarePriority model": {
+        "auc": 0.78,
+        "range": [
+          0.741,
+          0.818
+        ]
+      },
+      "Simple vital-sign score": {
+        "auc": 0.705,
+        "range": [
+          0.656,
+          0.749
+        ]
+      },
+      "Age only": {
+        "auc": 0.666,
+        "range": [
+          0.619,
+          0.707
+        ]
+      }
+    },
+    "auc_gain_of_model_over": {
+      "Simple vital-sign score": [
+        0.032,
+        0.118
+      ],
+      "Age only": [
+        0.065,
+        0.17
       ]
     },
-    "Simple vital-sign score": {
-      "auc": 0.705,
-      "range": [
-        0.656,
-        0.749
-      ]
-    },
-    "Age only": {
-      "auc": 0.666,
-      "range": [
-        0.619,
-        0.707
-      ]
+    "auc_with_shuffled_outcomes": 0.502,
+    "auc_on_training_data": 0.806,
+    "brier_score": 0.0757,
+    "brier_score_if_everyone_gets_the_average": 0.0877,
+    "levels": {
+      "high": {
+        "patients": 81,
+        "died": 32,
+        "average_predicted_risk": 0.406
+      },
+      "medium": {
+        "patients": 302,
+        "died": 45,
+        "average_predicted_risk": 0.153
+      },
+      "low": {
+        "patients": 822,
+        "died": 40,
+        "average_predicted_risk": 0.046
+      }
     }
   },
-  "auc_gain_of_model_over": {
-    "Simple vital-sign score": [
-      0.032,
-      0.118
+  "warning": {
+    "moments": 5619,
+    "patients": 1133,
+    "hospitals": 185,
+    "new_danger_values": 1097,
+    "auc_in_unseen_hospitals": {
+      "CarePriority warning": {
+        "auc": 0.695,
+        "range": [
+          0.675,
+          0.712
+        ]
+      },
+      "Simple vital-sign score": {
+        "auc": 0.686,
+        "range": [
+          0.667,
+          0.704
+        ]
+      }
+    },
+    "auc_gain_of_model": [
+      -0.007,
+      0.026
     ],
-    "Age only": [
-      0.065,
-      0.17
-    ]
+    "levels": {
+      "high": {
+        "moments": 418,
+        "danger_followed": 209,
+        "average_predicted": 0.485
+      },
+      "medium": {
+        "moments": 1799,
+        "danger_followed": 472,
+        "average_predicted": 0.274
+      },
+      "low": {
+        "moments": 3402,
+        "danger_followed": 416,
+        "average_predicted": 0.118
+      }
+    }
   },
-  "auc_with_shuffled_outcomes": 0.502,
-  "auc_on_training_data": 0.806,
-  "brier_score": 0.0757,
-  "brier_score_if_everyone_gets_the_average": 0.0877,
-  "levels": {
-    "high": {
-      "patients": 81,
-      "died": 32,
-      "average_predicted_risk": 0.406
+  "forecast": {
+    "heart_rate": {
+      "1 h": {
+        "cases": 6320,
+        "average_error": 3.9,
+        "average_error_if_unchanged": 3.87,
+        "inside_80_percent_range": 0.799
+      },
+      "3 h": {
+        "cases": 6078,
+        "average_error": 5.95,
+        "average_error_if_unchanged": 6.11,
+        "inside_80_percent_range": 0.8
+      },
+      "6 h": {
+        "cases": 5691,
+        "average_error": 7.55,
+        "average_error_if_unchanged": 7.83,
+        "inside_80_percent_range": 0.8
+      }
     },
-    "medium": {
-      "patients": 302,
-      "died": 45,
-      "average_predicted_risk": 0.153
+    "resp_rate": {
+      "1 h": {
+        "cases": 5818,
+        "average_error": 1.99,
+        "average_error_if_unchanged": 2.01,
+        "inside_80_percent_range": 0.8
+      },
+      "3 h": {
+        "cases": 5543,
+        "average_error": 2.48,
+        "average_error_if_unchanged": 2.65,
+        "inside_80_percent_range": 0.798
+      },
+      "6 h": {
+        "cases": 5213,
+        "average_error": 2.85,
+        "average_error_if_unchanged": 3.11,
+        "inside_80_percent_range": 0.797
+      }
     },
-    "low": {
-      "patients": 822,
-      "died": 40,
-      "average_predicted_risk": 0.046
+    "spo2": {
+      "1 h": {
+        "cases": 5710,
+        "average_error": 1.19,
+        "average_error_if_unchanged": 1.14,
+        "inside_80_percent_range": 0.8
+      },
+      "3 h": {
+        "cases": 5471,
+        "average_error": 1.5,
+        "average_error_if_unchanged": 1.56,
+        "inside_80_percent_range": 0.8
+      },
+      "6 h": {
+        "cases": 5119,
+        "average_error": 1.66,
+        "average_error_if_unchanged": 1.78,
+        "inside_80_percent_range": 0.798
+      }
+    },
+    "sbp": {
+      "1 h": {
+        "cases": 5600,
+        "average_error": 9.39,
+        "average_error_if_unchanged": 10.24,
+        "inside_80_percent_range": 0.801
+      },
+      "3 h": {
+        "cases": 5380,
+        "average_error": 11.2,
+        "average_error_if_unchanged": 12.64,
+        "inside_80_percent_range": 0.799
+      },
+      "6 h": {
+        "cases": 5065,
+        "average_error": 12.7,
+        "average_error_if_unchanged": 14.42,
+        "inside_80_percent_range": 0.8
+      }
+    },
+    "temperature": {
+      "1 h": {
+        "cases": 768,
+        "average_error": 0.24,
+        "average_error_if_unchanged": 0.24,
+        "inside_80_percent_range": 0.793
+      },
+      "3 h": {
+        "cases": 820,
+        "average_error": 0.3,
+        "average_error_if_unchanged": 0.31,
+        "inside_80_percent_range": 0.796
+      },
+      "6 h": {
+        "cases": 783,
+        "average_error": 0.35,
+        "average_error_if_unchanged": 0.39,
+        "inside_80_percent_range": 0.788
+      }
     }
   }
 }

@@ -5,51 +5,78 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CarePriority demo</title>
 <style>
-:root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#5c5c5c;--line:#dedede;--grid:#e7e7e7;--series:#257de0;--accent:#1b64be;--soft:#eaf2fc;
---high:#dc3c3d;--medium:#fbb315;--low:#0aac23}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#a8a8a8;--line:#383838;--grid:#303030;--series:#338ced;--accent:#84b9f3;--soft:#16263a}}
-*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
-header,main,footer{max-width:1200px;margin:0 auto;padding:16px 20px}h1{font-size:22px;margin:0}h2{font-size:20px;margin:0}h3{font-size:15px;margin:0 0 8px}p{margin:4px 0}
-.quiet{color:var(--ink2);font-size:14px}.notice{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--surface);padding:10px 14px;border-radius:6px;margin-top:12px}
-main{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
-ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
-.patient{width:100%;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;display:grid;grid-template-columns:1fr 76px;gap:2px 10px}
-.patient:hover{border-color:var(--accent)}.patient[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}
+:root{color-scheme:light;--page:#f4f6f8;--surface:#fff;--ink:#191919;--ink2:#5a6068;--line:#dde1e6;--grid:#e9ecef;--series:#257de0;--band:#257de024;--accent:#1b64be;--soft:#eaf2fc;
+--alarm:#dc3c3d;--alarm-ink:#b42324;--alarm-soft:#fdeeee;--high:#f18a59;--medium:#fbb315;--low:#0aac23;--shadow:0 1px 2px #0000000f}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#a8adb3;--line:#36393d;--grid:#2b2d30;--series:#338ced;--band:#338ced33;--accent:#84b9f3;--soft:#16263a;--alarm-ink:#ff9c9c;--alarm-soft:#3a1a1b;--shadow:none}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.45 system-ui,"Segoe UI",Arial,sans-serif}
+h1,h2,h3,p{margin:0}h1{font-size:19px}h2{font-size:18px}h3{font-size:15px}button,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.risk{font-weight:700;font-variant-numeric:tabular-nums}.level{display:inline-flex;align-items:center;gap:6px;font-size:14px}.level svg{flex:none}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
-.top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.big{font-size:34px;font-weight:700;line-height:1.1}
-.vitals{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:18px}.vital{position:relative}.vital svg{display:block;width:100%;height:74px;touch-action:pan-y}
-.vital-head{display:flex;justify-content:space-between;gap:8px}.vital-head b{font-variant-numeric:tabular-nums}
-.tip{position:absolute;top:24px;background:var(--ink);color:var(--surface);font-size:12px;padding:3px 7px;border-radius:4px;pointer-events:none;white-space:nowrap;transform:translateX(-50%)}
-.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--grid);vertical-align:top}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}th{color:var(--ink2);font-weight:600}
-.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.actions button{font:inherit;border-radius:6px;padding:8px 14px;border:1px solid var(--accent);background:var(--surface);color:var(--accent);cursor:pointer}
-.actions .main{background:#1b64be;border-color:#1b64be;color:#fff}summary{cursor:pointer;color:var(--accent)}
-@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+.quiet{color:var(--ink2);font-size:13.5px}.num{font-variant-numeric:tabular-nums}
+header{background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bar,main,footer{max-width:1320px;margin:0 auto;padding:12px 20px}.bar{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:7px 13px;cursor:pointer}.btn:hover{border-color:var(--accent)}
+.btn.main{background:#1b64be;border-color:#1b64be;color:#fff}.btn.on{background:var(--soft);border-color:var(--accent)}
+.note{background:var(--soft);font-size:13.5px}.note div{max-width:1320px;margin:0 auto;padding:6px 20px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.tile,.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.tile{padding:12px 14px}.tile b{display:block;font-size:28px;line-height:1.15}.tile.alert{background:var(--alarm-soft);border-color:var(--alarm)}.tile.alert b{color:var(--alarm-ink)}
+.card{padding:16px}.insights{margin:14px 0}.insights ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:6px}.insights li{display:flex;gap:8px;align-items:baseline}
+.link{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer;text-align:left}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-top:12px}
+.patient{display:block;width:100%;text-align:left;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:13px 14px;box-shadow:var(--shadow)}
+.patient:hover{border-color:var(--accent)}.patient.alarm{border-color:var(--alarm);box-shadow:inset 4px 0 0 var(--alarm)}
+.mini{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.mini span{display:block}.mini .v{font-size:18px;font-weight:650}.mini .bad,.bad{color:var(--alarm-ink);font-weight:700}
+.level{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600}.level svg{flex:none}
+.alarm .pulse{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.alarm .pulse{animation:none}}
+.meter{height:6px;border-radius:3px;background:var(--grid);overflow:hidden;margin-top:4px}.meter i{display:block;height:100%;border-radius:3px;background:var(--series)}
+.cols{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(290px,1fr);gap:14px;margin-top:14px;align-items:start}.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
+.facts{display:flex;gap:8px 26px;flex-wrap:wrap;margin-top:10px}.facts b{display:block;font-size:22px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.chart{position:relative}.chart svg{display:block;width:100%;touch-action:pan-y}
+.tip{position:absolute;background:var(--ink);color:var(--surface);font-size:12.5px;padding:5px 8px;border-radius:5px;pointer-events:none;white-space:nowrap;transform:translateX(-50%);z-index:2}
+.key{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin-top:6px}.key span{display:inline-flex;align-items:center;gap:6px}
+.vitals{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin-top:10px}.vital{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:none;text-align:left;cursor:pointer}.vital:hover{border-color:var(--accent)}.vital.hot{background:var(--alarm-soft);border-color:var(--alarm)}.vital b{font-size:21px}.vital svg{display:block;width:100%;height:30px;margin-top:4px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}th,td{text-align:left;padding:6px 12px 6px 0;border-bottom:1px solid var(--grid);white-space:nowrap}th{color:var(--ink2);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 12px;padding:0;list-style:none;font-size:13px}.steps li{border-top:4px solid var(--line);padding-top:5px;color:var(--ink2)}.steps li.done{border-color:var(--series);color:var(--ink);font-weight:600}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}textarea{width:100%;min-height:150px;border:1px solid var(--line);border-radius:7px;background:var(--page);padding:9px;margin-top:8px;font-size:13.5px;resize:vertical}
+dl{margin:8px 0 0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}dt{color:var(--ink2)}dd{margin:0}
+.log{margin:8px 0 0;padding:0;list-style:none;font-size:14px;display:grid;gap:5px;max-height:230px;overflow:auto}.log li{display:grid;grid-template-columns:62px 1fr;gap:8px}.log time{color:var(--ink2);font-variant-numeric:tabular-nums}
+#popups{position:fixed;right:18px;bottom:18px;z-index:10;display:grid;gap:10px;width:min(370px,calc(100vw - 36px))}
+.popup{background:var(--surface);border:2px solid var(--alarm);border-radius:10px;padding:13px 15px;box-shadow:0 10px 30px #0003}.popup.warn{border-color:var(--high)}.popup h3{display:flex;gap:8px;align-items:center}
+summary{cursor:pointer;color:var(--accent);margin-top:10px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.cols{grid-template-columns:minmax(0,1fr)}header{position:static}#popups{bottom:12px}}
+footer{padding-bottom:150px}
 </style>
 </head>
 <body>
 <header>
-<h1>CarePriority</h1>
-<p class="quiet">Which intensive care patients should be reviewed first?</p>
-<div class="notice"><b>Demo with made-up patients.</b> Research prototype, not a medical device. Never use it for real care decisions.</div>
+<div class="bar">
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#1b64be"/><path d="M4 16h6l3-8 5 14 3-6h5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+  <div><h1>CarePriority</h1><div class="quiet">Intensive care early warning</div></div></div>
+  <div class="num" id="clock" aria-live="off"></div>
+  <div class="controls" id="controls"></div>
+</div>
+<div class="note"><div><b>Demo with made-up patients.</b> Research prototype, not a medical device. Nothing is sent to anyone.</div></div>
 </header>
-<main>
-<section aria-labelledby="queue-title"><h2 id="queue-title">Review queue</h2><p class="quiet">Highest estimated risk first, after 24 hours in intensive care</p><ol id="queue"></ol></section>
-<section id="detail" aria-live="polite"></section>
-</main>
+<div id="popups" role="region" aria-label="Alarm messages" aria-live="assertive"></div>
+<main id="view"></main>
 <footer class="quiet" id="about"></footer>
 <script>
 const DATA = __DATA__;
-const VITALS = [["heart_rate","Heart rate","/min",0],["resp_rate","Breathing rate","/min",0],["spo2","Oxygen saturation","%",0],["sbp","Systolic blood pressure","mmHg",0],["temperature","Temperature","°C",1]];
-const LEVELS = {high:["High","M6 1 12 12H0Z"],medium:["Medium","M6 0 12 6 6 12 0 6Z"],low:["Low","M6 0a6 6 0 1 0 .01 0Z"]};
-const status = DATA.patients.map(() => "open");
-let chosen = 0;
+const PEOPLE = DATA.patients, NEAR = 6;
+const VITALS = {heart_rate:["Heart rate","/min",0,"HR"],resp_rate:["Breathing rate","/min",0,"Breaths"],spo2:["Oxygen saturation","%",0,"SpO₂"],sbp:["Systolic blood pressure","mmHg",0,"BP sys."],temperature:["Temperature","°C",1,"Temp."]};
+const LABS = {lactate:["Lactate","mmol/L",0.5,2],creatinine:["Creatinine","mg/dL",0.6,1.3],urea_nitrogen:["Urea nitrogen","mg/dL",7,20],white_cells:["White cells","K/µL",4,11],platelets:["Platelets","K/µL",150,400],bicarbonate:["Bicarbonate","mmol/L",22,29]};
+const SHAPES = {alarm:["In alarm","M4 0h4l4 4v4l-4 4H4L0 8V4Z"],high:["High","M6 1 12 12H0Z"],medium:["Medium","M6 0 12 6 6 12 0 6Z"],low:["Low","M6 0a6 6 0 1 0 .01 0Z"]};
+const STEPS = {open:0, confirmed:1, notified:2, answered:3, dismissed:1, none:0};
+let hour = DATA.start, timer = null, sound = false, chosen = null, shown = "sbp", only = "all", audio;
+let state, popups;
 
+/* ---------- small helpers ---------- */
 function el(tag, options = {}, ...children) {
   const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(options)) key in node ? node[key] = value : node.setAttribute(key, value);
-  node.append(...children);
+  for (const [key, value] of Object.entries(options)) key.startsWith("data-") || key.startsWith("aria-") || key === "role" ? node.setAttribute(key, value) : node[key] = value;
+  node.append(...children.filter(c => c !== null && c !== undefined));
   return node;
 }
 function svg(tag, attributes, ...children) {
@@ -58,77 +85,221 @@ function svg(tag, attributes, ...children) {
   node.append(...children);
   return node;
 }
+const button = (text, key, onclick, style = "") => el("button", {type: "button", className: `btn ${style}`, "data-key": key, onclick}, text);
 const percent = v => Math.round(v * 100) + " %";
-function levelTag(level) {
-  const [text, shape] = LEVELS[level];
-  return el("span", {className: "level"}, svg("svg", {width: 12, height: 12, viewBox: "0 0 12 12", "aria-hidden": "true"}, svg("path", {d: shape, fill: `var(--${level})`})), text);
+const clock = h => `${String((8 + h) % 24).padStart(2, "0")}:00`;
+const show = (name, v, unit = true) => v.toFixed(VITALS[name][2]) + (unit ? ` ${VITALS[name][1]}` : "");
+const now = (p, name, h = hour) => p.vitals[name][h - 1];      // last full hour
+const model = (p, h = hour) => p.hours[h - DATA.start];
+function bad(name, v) { const d = DATA.danger[name]; return !!d && (v < d[0] || (d[1] !== null && v > d[1])); }
+const dangers = (p, h = hour) => Object.keys(DATA.danger).filter(n => bad(n, now(p, n, h)));
+const limitText = (name, v) => v < DATA.danger[name][0] ? `below ${DATA.danger[name][0]}` : `above ${DATA.danger[name][1]}`;
+const rank = p => dangers(p).length ? "alarm" : model(p).warning.level;
+function tag(level, pulse) {
+  const [text, shape] = SHAPES[level];
+  return el("span", {className: "level"}, svg("svg", {width: 12, height: 12, viewBox: "0 0 12 12", "aria-hidden": "true", class: pulse ? "pulse" : ""}, svg("path", {d: shape, fill: `var(--${level})`})), text);
 }
-const STATUS = {open: "Waiting for nurse review", confirmed: "Concern confirmed by nurse", notified: "Doctor notified (simulated)", dismissed: "Reviewed: no concern now"};
+const list = names => names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names.at(-1);
+const ordered = () => PEOPLE.map((p, i) => i).sort((a, b) => (dangers(PEOPLE[b]).length > 0) - (dangers(PEOPLE[a]).length > 0) || model(PEOPLE[b]).warning.risk - model(PEOPLE[a]).warning.risk);
 
-function drawQueue() {
-  document.getElementById("queue").replaceChildren(...DATA.patients.map((p, i) => el("li", {}, el("button",
-    {className: "patient", type: "button", ariaPressed: String(i === chosen), onclick: () => { chosen = i; draw(); }},
-    el("b", {}, p.name), el("span", {className: "risk"}, percent(p.risk)),
-    el("span", {className: "quiet"}, p.story), levelTag(p.level),
-    el("span", {className: "quiet"}, STATUS[status[i]])))));
+/* ---------- simulation: time, alarms, escalation ---------- */
+function restart() {
+  stop(); hour = DATA.start; popups = [];
+  state = PEOPLE.map(p => ({step: "none", log: p.events.filter(e => e[0] < DATA.start).map(e => [e[0], e[1]])}));
+  check(null); draw();
 }
-function chart(values, [, label, unit, digits]) {
-  const W = 240, H = 74, low = Math.min(...values), high = Math.max(...values), span = Math.max(high - low, digits ? 1 : 8), middle = (high + low) / 2;
-  const x = i => 4 + i * (W - 8) / (values.length - 1), y = v => H / 2 - (v - middle) / span * (H - 20);
-  const line = svg("line", {y1: 0, y2: H, stroke: "var(--ink2)", "stroke-width": 1, visibility: "hidden"});
-  const dot = svg("circle", {r: 4, fill: "var(--series)", stroke: "var(--surface)", "stroke-width": 2, cx: x(values.length - 1), cy: y(values.at(-1))});
-  const plot = svg("svg", {viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", role: "img", "aria-label": `${label}: from ${values[0]} to ${values.at(-1)} ${unit} over 24 hours`},
-    svg("line", {x1: 0, x2: W, y1: H - 1, y2: H - 1, stroke: "var(--grid)"}), line,
-    svg("polyline", {points: values.map((v, i) => `${x(i)},${y(v)}`).join(" "), fill: "none", stroke: "var(--series)", "stroke-width": 2, "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke"}), dot);
+function check(before) {
+  let rang = false;
+  PEOPLE.forEach((p, i) => {
+    const fresh = dangers(p).filter(n => before === null || !bad(n, now(p, n, before)));
+    const rose = !dangers(p).length && model(p).warning.level === "high" && (before === null || (model(p, before).warning.level !== "high" && !dangers(p, before).length));
+    if (!fresh.length && !rose) return;
+    const text = fresh.length ? list(fresh.map(n => `${VITALS[n][0]} ${show(n, now(p, n))} (${limitText(n, now(p, n))})`)) : `${percent(model(p).warning.risk)} chance of a danger value in the next ${NEAR} hours`;
+    state[i].log.push([hour, (fresh.length ? "Alarm: " : "Early warning: ") + text]);
+    if (["none", "dismissed"].includes(state[i].step)) state[i].step = "open";
+    popups = popups.filter(a => a.i !== i);
+    popups.unshift({i, red: fresh.length > 0, text, hour});
+    rang = true;
+  });
+  if (rang) { if (before !== null) stop(); beep(); }
+}
+function next() {
+  if (hour >= DATA.end) return stop(), draw();
+  const before = hour++;
+  state.forEach(s => { if (s.step === "notified" && s.sent < hour) { s.step = "answered"; s.log.push([hour, "Doctor: “Thank you, I am on my way.” (simulated)"]); } });
+  check(before);
+  if (hour >= DATA.end) stop();
+  draw();
+}
+function play() { if (hour >= DATA.end) restart(); timer = setInterval(next, 3500); draw(); }
+function stop() { clearInterval(timer); timer = null; }
+function beep() {
+  if (!sound) return;
+  audio ??= new AudioContext();
+  [0, .25].forEach(at => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; g.gain.value = .08; o.connect(g).connect(audio.destination); o.start(audio.currentTime + at); o.stop(audio.currentTime + at + .15); });
+}
+function move(i, step, text) { const s = state[i]; s.step = step; s.log.push([hour, text]); if (step === "notified") s.sent = hour; popups = popups.filter(a => a.i !== i); draw(); }
+function open(i) { chosen = i; popups = popups.filter(a => a.i !== i); shown = dangers(PEOPLE[i])[0] ?? worst(PEOPLE[i]); draw(); scrollTo(0, 0); }
+/* the vital sign whose forecast comes closest to its danger limit */
+function worst(p) {
+  const gap = n => { const [low, mid, high] = model(p).forecast[n].at(-1), d = DATA.danger[n], width = high - low || 1; return Math.min((mid - d[0]) / width, d[1] === null ? Infinity : (d[1] - mid) / width); };
+  return Object.keys(DATA.danger).sort((a, b) => gap(a) - gap(b))[0];
+}
+
+/* ---------- charts ---------- */
+function spark(values, w = 130, h = 30) {
+  const low = Math.min(...values), high = Math.max(...values), span = Math.max(high - low, 4), mid = (low + high) / 2;
+  const x = i => 3 + i * (w - 6) / (values.length - 1), y = v => h / 2 - (v - mid) / span * (h - 8);
+  return svg("svg", {viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: "none", "aria-hidden": "true"}, svg("polyline", {points: values.map((v, i) => `${x(i)},${y(v)}`).join(" "), fill: "none", stroke: "var(--series)", "stroke-width": 2, "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke"}));
+}
+function forecastChart(p, name, W) {
+  const H = 270, L = 44, R = 14, T = 16, B = 30, from = Math.max(0, hour - 18), future = model(p).forecast[name];
+  const past = p.vitals[name].slice(from, hour).map((v, k) => [from + k + 1, v]), start = past.at(-1), d = DATA.danger[name] ?? [];
+  const path = [start, ...future.map((f, k) => [hour + k + 1, f[1]])];
+  const all = [...past.map(a => a[1]), ...future.flat()], pad = name === "temperature" ? .3 : 4;
+  let low = Math.min(...all) - pad, high = Math.max(...all) + pad;
+  const limits = d.filter(v => v !== null && v !== undefined && v > low - (high - low) * .35 && v < high + (high - low) * .35);
+  limits.forEach(v => { low = Math.min(low, v - pad); high = Math.max(high, v + pad); });
+  if (name === "spo2") high = Math.min(high, 101);
+  const x = h => L + (h - from - 1) / (hour + NEAR - from - 1) * (W - L - R), y = v => T + (high - v) / (high - low) * (H - T - B);
+  const points = a => a.map(([h, v]) => `${x(h)},${y(v)}`).join(" ");
+  const step = [.5, 1, 2, 5, 10, 20, 50].find(s => (high - low) / s <= 6), ticks = [];
+  for (let v = Math.ceil(low / step) * step; v <= high; v += step) ticks.push(v);
+  const text = (x, y, value, more = {}) => svg("text", {x, y, "font-size": 12, fill: "var(--ink2)", ...more}, value);
+  const end = future.at(-1);
+  const root = svg("svg", {viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": `${VITALS[name][0]}: now ${show(name, start[1])}. Forecast in ${NEAR} hours: ${show(name, end[1])}, 80 percent range ${show(name, end[0], false)} to ${show(name, end[2], false)}.`},
+    ...ticks.flatMap(v => [svg("line", {x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--grid)"}), text(L - 8, y(v) + 4, +v.toFixed(1), {"text-anchor": "end"})]),
+    ...limits.flatMap(v => [svg("line", {x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--alarm)", "stroke-width": 1.5, "stroke-dasharray": "2 4"}), text(L + 4, y(v) - 5, `Danger limit ${v}`, {fill: "var(--alarm-ink)"})]),
+    svg("polygon", {points: points([start, ...future.map((f, k) => [hour + k + 1, f[2]]), ...future.map((f, k) => [hour + k + 1, f[0]]).reverse()]), fill: "var(--band)"}),
+    svg("line", {x1: x(hour), x2: x(hour), y1: T - 4, y2: H - B, stroke: "var(--ink2)"}), text(x(hour) - 6, T + 6, "Now", {"text-anchor": "end", fill: "var(--ink)", "font-weight": 600}), text(x(hour) + 6, T + 6, "Forecast"),
+    svg("polyline", {points: points(past), fill: "none", stroke: "var(--series)", "stroke-width": 2, "stroke-linejoin": "round"}),
+    svg("polyline", {points: points(path), fill: "none", stroke: "var(--series)", "stroke-width": 2, "stroke-dasharray": "6 4"}),
+    svg("circle", {cx: x(hour), cy: y(start[1]), r: 4.5, fill: "var(--series)", stroke: "var(--surface)", "stroke-width": 2}),
+    ...[-18, -12, -6, 0, 3, 6].filter(k => hour + k > from && (k !== 3 || W > 560)).map(k => text(x(hour + k), H - 10, clock(hour + k), {"text-anchor": k === 6 ? "end" : "middle"})));
+  const line = svg("line", {y1: T, y2: H - B, stroke: "var(--ink2)", visibility: "hidden"}); root.append(line);
   const tip = el("div", {className: "tip", hidden: true});
-  plot.onpointermove = event => {
-    const box = plot.getBoundingClientRect(), i = Math.max(0, Math.min(values.length - 1, Math.round(((event.clientX - box.left) / box.width * W - 4) / (W - 8) * (values.length - 1))));
-    line.setAttribute("x1", x(i)); line.setAttribute("x2", x(i)); line.setAttribute("visibility", "visible");
-    dot.setAttribute("cx", x(i)); dot.setAttribute("cy", y(values[i]));
-    tip.hidden = false; tip.textContent = `${values[i].toFixed(digits)} ${unit}, hour ${i}`;
-    tip.style.left = Math.max(55, Math.min(box.width - 55, x(i) / W * box.width)) + "px";
+  root.onpointermove = e => {
+    const box = root.getBoundingClientRect(), h = Math.max(from + 1, Math.min(hour + NEAR, Math.round(from + 1 + ((e.clientX - box.left) / box.width * W - L) / (W - L - R) * (hour + NEAR - from - 1))));
+    const f = h > hour ? future[h - hour - 1] : null, v = f ? f[1] : p.vitals[name][h - 1];
+    line.setAttribute("x1", x(h)); line.setAttribute("x2", x(h)); line.setAttribute("visibility", "visible");
+    tip.hidden = false; tip.style.left = Math.max(105, Math.min(box.width - 105, x(h) / W * box.width)) + "px"; tip.style.top = "26px";
+    tip.textContent = f ? `${clock(h)}: about ${show(name, v)} (${show(name, f[0], false)} to ${show(name, f[2], false)})` : `${clock(h)}: ${show(name, v)}`;
   };
-  plot.onpointerleave = () => { tip.hidden = true; line.setAttribute("visibility", "hidden"); dot.setAttribute("cx", x(values.length - 1)); dot.setAttribute("cy", y(values.at(-1))); };
-  return el("div", {className: "vital"}, el("div", {className: "vital-head"}, el("span", {}, label), el("b", {}, `${values.at(-1).toFixed(digits)} ${unit}`)), plot, tip);
+  root.onpointerleave = () => { tip.hidden = true; line.setAttribute("visibility", "hidden"); };
+  return el("div", {className: "chart"}, root, tip);
 }
 function table(head, rows) {
-  const cells = (tag, row) => row.map((c, i) => el(tag, {className: i ? "n" : ""}, c));
+  const cells = (kind, row) => row.map((c, i) => el(kind, {className: i ? "n" : ""}, c));
   return el("div", {className: "scroll"}, el("table", {}, el("thead", {}, el("tr", {}, ...cells("th", head))), el("tbody", {}, ...rows.map(r => el("tr", {}, ...cells("td", r))))));
 }
-function reasons(p, sign, title) {
-  const rows = p.reasons.filter(r => r.effect * sign >= 0.1).slice(0, 4);
-  const body = rows.length ? table(["Measurement", "Patient", "Average in training data"], rows.map(r => [r.label, `${r.value} ${r.unit}`, `${r.average} ${r.unit}`])) : el("p", {className: "quiet"}, "Nothing stands out.");
-  return el("div", {style: "margin-bottom:14px"}, el("h3", {}, title), body);
+
+/* ---------- overview ---------- */
+const STATUS = {none: "No open task", open: "Waiting for nurse review", confirmed: "Confirmed, doctor not yet informed", notified: "Doctor informed (simulated)", answered: "Doctor is coming (simulated)", dismissed: "Reviewed: no concern now"};
+function insights() {
+  const link = i => el("button", {type: "button", className: "link", "data-key": `in${i}`, onclick: () => open(i)}, PEOPLE[i].name), items = [];
+  const alarm = ordered().filter(i => dangers(PEOPLE[i]).length), calm = ordered().filter(i => !dangers(PEOPLE[i]).length);
+  alarm.slice(0, 3).forEach(i => { const p = PEOPLE[i], n = dangers(p)[0]; items.push(["alarm", link(i), ` has a danger value now: ${VITALS[n][0].toLowerCase()} ${show(n, now(p, n))}.`]); });
+  if (calm.length) { const i = calm[0], w = model(PEOPLE[i]).warning; items.push([w.level, link(i), ` is the most likely to get worse next: ${percent(w.risk)} chance of a danger value within ${NEAR} hours.`]); }
+  const back = Math.max(DATA.start, hour - 3), rise = i => model(PEOPLE[i]).warning.risk - model(PEOPLE[i], back).warning.risk, up = [...calm].sort((a, b) => rise(b) - rise(a))[0];
+  if (up !== undefined && rise(up) >= .05) items.push([model(PEOPLE[up]).warning.level, link(up), ` is rising fastest: from ${percent(model(PEOPLE[up], back).warning.risk)} to ${percent(model(PEOPLE[up]).warning.risk)} in ${hour - back} hour${hour - back > 1 ? "s" : ""}.`]);
+  if (!alarm.length) items.unshift([null, "Nobody has a danger value right now."]);
+  return el("section", {className: "card insights"}, el("h2", {}, "Insights"), el("ul", {}, ...items.map(([level, ...text]) => el("li", {}, level && tag(level), el("span", {}, ...text)))));
 }
-function review(i) {
-  const set = value => () => { status[i] = value; draw(); document.querySelector("#review button")?.focus(); };
-  const button = (text, value, main) => el("button", {type: "button", className: main ? "main" : "", onclick: set(value)}, text);
-  const options = {
-    open: [button("Confirm concern", "confirmed", true), button("No concern now", "dismissed")],
-    confirmed: [button("Notify doctor (simulated)", "notified", true), button("Undo", "open")],
-    notified: [button("Reset", "open")], dismissed: [button("Review again", "open")]};
-  return el("div", {className: "card", id: "review"}, el("h3", {}, "Nurse review"),
-    el("p", {}, STATUS[status[i]]), el("p", {className: "quiet"}, "The software only suggests an order. A doctor is notified only after a nurse has confirmed the concern."),
-    el("div", {className: "actions"}, ...options[status[i]]));
+function patientCard(i) {
+  const p = PEOPLE[i], level = rank(p), w = model(p).warning, hot = dangers(p);
+  return el("button", {type: "button", className: `patient ${level}`, "data-key": `p${i}`, onclick: () => open(i)},
+    el("div", {className: "row"}, el("b", {}, p.name), tag(level, true)), el("div", {className: "quiet"}, `${p.bed}, ${p.age} years, ${p.sex.toLowerCase()}`), el("div", {}, p.reason),
+    el("div", {className: "mini num"}, ...Object.keys(DATA.danger).map(n => el("div", {}, el("span", {className: "quiet"}, VITALS[n][3]), el("span", {className: `v ${hot.includes(n) ? "bad" : ""}`}, show(n, now(p, n), false))))),
+    hot.length ? el("div", {className: "bad"}, `Danger value: ${list(hot.map(n => VITALS[n][0].toLowerCase()))}`)
+      : el("div", {}, el("div", {className: "row quiet"}, el("span", {}, `Danger value within ${NEAR} h`), el("b", {className: "num"}, percent(w.risk))), el("div", {className: "meter"}, el("i", {style: `width:${w.risk * 100}%`}))),
+    el("div", {className: "quiet", style: "margin-top:8px"}, STATUS[state[i].step]));
 }
-function drawDetail() {
-  const p = DATA.patients[chosen];
-  document.getElementById("detail").replaceChildren(
-    el("div", {className: "card top"}, el("div", {}, el("h2", {}, p.name), el("p", {}, `${p.story}, ${p.age} years`), levelTag(p.level)),
-      el("div", {}, el("div", {className: "big"}, percent(p.risk)), el("div", {className: "quiet"}, "estimated risk of dying in hospital"))),
-    review(chosen),
-    el("div", {className: "card"}, reasons(p, 1, "What raises the estimate"), reasons(p, -1, "What lowers the estimate"),
-      el("p", {className: "quiet"}, "These are patterns the model learned, not causes and not advice on treatment. Some contradict medical knowledge: the model counts fever and low bicarbonate as slightly lowering the risk.")),
-    el("div", {className: "card"}, el("h3", {}, "First 24 hours"), el("div", {className: "vitals"}, ...VITALS.map(v => chart(p.vitals[v[0]], v))),
-      el("details", {style: "margin-top:14px"}, el("summary", {}, "Show as table"),
-        table(["Hour", ...VITALS.map(v => `${v[1]} (${v[2]})`)], p.vitals.heart_rate.map((_, h) => [String(h), ...VITALS.map(v => p.vitals[v[0]][h].toFixed(v[3]))])))));
+function overview() {
+  const count = f => PEOPLE.filter((p, i) => f(p, i)).length, waiting = i => ["open", "confirmed"].includes(state[i].step);
+  const tile = (value, text, alert) => el("div", {className: `tile ${alert && value ? "alert" : ""}`}, el("b", {className: "num"}, String(value)), el("span", {className: "quiet"}, text));
+  const filters = {all: ["All", () => true], alarm: ["In alarm", i => rank(PEOPLE[i]) === "alarm"], review: ["Needs action", waiting]};
+  const chosenOnes = ordered().filter(filters[only][1]);
+  return [el("div", {className: "kpis"}, tile(PEOPLE.length, "Patients monitored"), tile(count(p => rank(p) === "alarm"), "In alarm now", true), tile(count(p => rank(p) === "high"), "High early warning"),
+      tile(count((p, i) => waiting(i)), "Need action"), tile(count((p, i) => ["notified", "answered"].includes(state[i].step)), "Doctor informed")),
+    insights(),
+    el("div", {className: "row"}, el("div", {}, el("h2", {}, "Patients"), el("p", {className: "quiet"}, "Alarms first, then the highest chance of a danger value")),
+      el("div", {className: "controls", role: "group", "aria-label": "Filter patients"}, ...Object.entries(filters).map(([key, [text]]) => { const b = button(text, `f-${key}`, () => { only = key; draw(); }, only === key ? "on" : ""); b.setAttribute("aria-pressed", only === key); return b; }))),
+    chosenOnes.length ? el("div", {className: "grid"}, ...chosenOnes.map(patientCard)) : el("p", {className: "card", style: "margin-top:12px"}, "No patients here right now.")];
 }
-function draw() { drawQueue(); drawDetail(); }
+
+/* ---------- one patient ---------- */
+function message(p) {
+  const hot = dangers(p), w = model(p).warning, lab = k => p.labs[k].filter(a => a[0] < hour).at(-1)[1];
+  return [`${p.name}, ${p.bed}, ${p.age} years`, `Situation: ${hot.length ? list(hot.map(n => `${VITALS[n][0].toLowerCase()} ${show(n, now(p, n))}`)) : `early warning, ${percent(w.risk)} chance of a danger value within ${NEAR} hours`}.`,
+    `Background: ${p.reason}. Known: ${p.conditions.join(", ")}. Allergies: ${p.allergies}.`,
+    `Now: heart rate ${show("heart_rate", now(p, "heart_rate"))}, breathing rate ${show("resp_rate", now(p, "resp_rate"))}, oxygen ${show("spo2", now(p, "spo2"))}, blood pressure (systolic) ${show("sbp", now(p, "sbp"))}, temperature ${show("temperature", now(p, "temperature"))}. Lactate ${lab("lactate")} mmol/L.`,
+    "Request: please review the patient at the bedside."].join("\n");
+}
+function escalation(i) {
+  const p = PEOPLE[i], s = state[i], level = STEPS[s.step];
+  const step = (n, text) => el("li", {className: level >= n ? "done" : ""}, text);
+  const body = {
+    none: [el("p", {className: "quiet"}, "No alarm or high warning is open. A nurse can still raise a concern."), el("div", {className: "actions"}, button("Raise a concern", "act1", () => move(i, "confirmed", "Nurse raised a concern")))],
+    open: [el("p", {}, "Please check the patient. Is the concern justified?"), el("div", {className: "actions"}, button("Confirm concern", "act1", () => move(i, "confirmed", "Nurse confirmed the concern"), "main"), button("No concern now", "act2", () => move(i, "dismissed", "Nurse reviewed: no concern now")))],
+    confirmed: [el("label", {htmlFor: "msg"}, "Message to the doctor (you can edit it)"), el("textarea", {id: "msg", "data-key": "msg", value: s.draft ??= message(p), oninput: e => s.draft = e.target.value}),
+      el("div", {className: "actions"}, button("Send to doctor (simulated)", "act1", () => { move(i, "notified", "Message sent to the doctor (simulated)"); s.draft = undefined; }, "main"), button("Back", "act2", () => { s.draft = undefined; move(i, "open", "Confirmation withdrawn"); }))],
+    notified: [el("p", {}, "The doctor has been informed. An answer appears in the next hour of the simulation.")],
+    answered: [el("p", {}, "Doctor: “Thank you, I am on my way.”"), el("div", {className: "actions"}, button("Close this case", "act1", () => move(i, "none", "Case closed")))],
+    dismissed: [el("p", {}, "Reviewed, no concern now. A new alarm opens the review again."), el("div", {className: "actions"}, button("Review again", "act1", () => move(i, "open", "Review opened again")))]}[s.step];
+  return el("section", {className: "card"}, el("h2", {}, "Nurse review and escalation"), el("ol", {className: "steps"}, step(1, "1. Nurse review"), step(2, "2. Doctor informed"), step(3, "3. Doctor answered")), ...body);
+}
+function patientView(i, width) {
+  const p = PEOPLE[i], w = model(p).warning, hot = dangers(p), level = rank(p), f = model(p).forecast[shown], end = f.at(-1), d = DATA.danger[shown];
+  const reaches = d && (end[0] < d[0] || (d[1] !== null && end[2] > d[1])), over = d && bad(shown, end[1]);
+  const chartWidth = Math.max(300, (width > 900 ? (width - 14) * 1.75 / 2.75 : width) - 34);
+  const labRows = Object.entries(LABS).map(([key, [text, unit, low, high]]) => {
+    const known = p.labs[key].filter(a => a[0] < hour), last = known.at(-1)[1], first = known[0][1], flag = last < low ? "Low" : last > high ? "High" : "Normal";
+    return [text, el("span", {className: flag === "Normal" ? "" : "bad"}, `${last} ${unit}`), flag, known.slice(0, -1).map(a => a[1]).join(" → "), last > first ? "Rising" : last < first ? "Falling" : "Same", `${low} to ${high}`];
+  });
+  return [el("div", {className: "row"}, button("← All patients", "back", () => { chosen = null; draw(); scrollTo(0, 0); }), el("span", {className: "quiet"}, `${p.bed}, after ${hour} hours in intensive care`)),
+    el("section", {className: `card ${level === "alarm" ? "alarm" : ""}`, style: "margin-top:12px"}, el("div", {className: "row"}, el("div", {}, el("h2", {}, p.name), el("p", {}, `${p.reason}, ${p.age} years, ${p.sex.toLowerCase()}`)), tag(level, true)),
+      el("div", {className: "facts"}, el("div", {}, el("b", {className: hot.length ? "bad" : "num"}, hot.length ? list(hot.map(n => `${VITALS[n][3]} ${show(n, now(p, n), false)}`)) : percent(w.risk)), el("span", {className: "quiet"}, hot.length ? "danger value now" : `chance of a danger value within ${NEAR} hours`)),
+        el("div", {}, el("b", {className: "num"}, percent(p.stay.risk)), el("span", {className: "quiet"}, "estimated risk of dying in hospital, as of hour 24")))),
+    el("div", {className: "cols"},
+      el("div", {className: "stack"},
+        el("section", {className: "card"}, el("h2", {}, `Next ${NEAR} hours: ${VITALS[shown][0].toLowerCase()}`),
+          el("p", {}, `Expected at ${clock(hour + NEAR)}: about `, el("b", {}, show(shown, end[1])), `, most likely between ${show(shown, end[0], false)} and ${show(shown, end[2], false)}. `, over ? el("span", {className: "bad"}, "That is a danger value.") : reaches ? "The danger limit is within the possible range." : d ? "The danger limit is outside the likely range." : ""),
+          el("div", {className: "tabs", role: "group", "aria-label": "Choose a vital sign"}, ...Object.keys(VITALS).map(n => { const b = button(VITALS[n][0], `t-${n}`, () => { shown = n; draw(); }, n === shown ? "on" : ""); b.setAttribute("aria-pressed", n === shown); return b; })),
+          forecastChart(p, shown, chartWidth),
+          el("div", {className: "key"}, ...[["Measured", svg("line", {x1: 0, x2: 22, y1: 5, y2: 5, stroke: "var(--series)", "stroke-width": 2})], ["Forecast", svg("line", {x1: 0, x2: 22, y1: 5, y2: 5, stroke: "var(--series)", "stroke-width": 2, "stroke-dasharray": "5 3"})], ["Range that is right in 8 of 10 cases", svg("rect", {width: 22, height: 10, fill: "var(--band)"})]].map(([t, mark]) => el("span", {}, svg("svg", {width: 22, height: 10, "aria-hidden": "true"}, mark), t))),
+          el("p", {className: "quiet", style: "margin-top:6px"}, "The forecast usually expects values to settle, so it can miss a sudden worsening."),
+          el("details", {open: !!state[i].table, ontoggle: e => state[i].table = e.target.open}, el("summary", {"data-key": "sum"}, "Show forecast as table"), table(["Time", "Expected", "Lower", "Upper"], f.map((v, k) => [clock(hour + k + 1), show(shown, v[1]), show(shown, v[0], false), show(shown, v[2], false)])))),
+        el("section", {className: "card"}, el("h2", {}, "Vital signs"), el("p", {className: "quiet"}, "Last full hour, with the trend of the last 12 hours. Select one to see its forecast."),
+          el("div", {className: "vitals"}, ...Object.keys(VITALS).map(n => el("button", {type: "button", className: `vital ${hot.includes(n) ? "hot" : ""}`, "data-key": `v-${n}`, onclick: () => { shown = n; draw(); scrollTo(0, 0); }}, el("span", {className: "quiet"}, VITALS[n][0]), el("div", {}, el("b", {className: `num ${hot.includes(n) ? "bad" : ""}`}, show(n, now(p, n), false)), ` ${VITALS[n][1]}`), spark(p.vitals[n].slice(hour - 12, hour)))))),
+        el("section", {className: "card"}, el("h2", {}, "Blood tests"), table(["Test", "Latest", "Result", "Earlier", "Since admission", "Typical range"], labRows), el("p", {className: "quiet", style: "margin-top:8px"}, "Typical adult ranges. Every laboratory has its own."))),
+      el("div", {className: "stack"}, escalation(i),
+        el("section", {className: "card"}, el("h2", {}, "Why this warning?"), hot.length ? el("p", {}, "The alarm follows a fixed rule: ", list(hot.map(n => `${VITALS[n][0].toLowerCase()} ${limitText(n, now(p, n))}`)), ".")
+          : w.reasons.length ? table(["Raises the chance", "Patient", "Average"], w.reasons.map(r => [r.label, `${r.value} ${r.unit}`, `${r.average}`])) : el("p", {}, "Nothing stands out."), el("p", {className: "quiet", style: "margin-top:8px"}, "Patterns in the data, not causes and not advice on treatment.")),
+        el("section", {className: "card"}, el("h2", {}, "Patient history"), el("dl", {}, ...[["Admitted for", p.reason], ["Known conditions", p.conditions.join(", ")], ["Medication", p.medication.join(", ")], ["Allergies", p.allergies]].flatMap(([a, b]) => [el("dt", {}, a), el("dd", {}, b)])), el("p", {className: "quiet", style: "margin-top:8px"}, "For the staff. The models do not use this history.")),
+        el("section", {className: "card"}, el("h2", {}, "Events"), el("ul", {className: "log"}, ...[...state[i].log].reverse().map(([h, t]) => el("li", {}, el("time", {}, `Hour ${h}`), el("span", {}, t)))))))];
+}
+
+/* ---------- drawing ---------- */
+function drawPopups() {
+  document.getElementById("popups").replaceChildren(...[...popups].sort((a, b) => b.red - a.red || b.hour - a.hour).slice(0, 1).map(a => el("div", {className: `popup ${a.red ? "alarm" : "warn"}`}, el("h3", {}, tag(a.red ? "alarm" : "high", true), PEOPLE[a.i].name), el("p", {}, a.text), el("p", {className: "quiet"}, `${PEOPLE[a.i].bed}, ${clock(a.hour)}`),
+    el("div", {className: "actions"}, button("Open patient", `o${a.i}`, () => open(a.i), "main"), button("Mark as seen", `s${a.i}`, () => { popups = popups.filter(b => b !== a); state[a.i].log.push([hour, "Alarm message seen"]); draw(); })),
+    popups.length > 1 ? el("div", {className: "row quiet", style: "margin-top:10px"}, el("span", {}, `${popups.length - 1} more waiting`), el("button", {type: "button", className: "link", "data-key": "seen", onclick: () => { popups.forEach(b => state[b.i].log.push([hour, "Alarm message seen"])); popups = []; draw(); }}, "Mark all as seen")) : null)));
+}
+function draw() {
+  const key = document.activeElement?.dataset?.key, view = document.getElementById("view");
+  document.getElementById("clock").replaceChildren(el("b", {}, clock(hour)), ` simulated time, hour ${hour}`);
+  const toggle = button(sound ? "Sound on" : "Sound off", "sound", () => { sound = !sound; beep(); draw(); }); toggle.setAttribute("aria-pressed", sound);
+  document.getElementById("controls").replaceChildren(timer ? button("Pause", "play", () => { stop(); draw(); }, "main") : button(hour >= DATA.end ? "Play again" : "Play", "play", play, "main"), Object.assign(button("Next hour", "next", () => { stop(); next(); }), {disabled: hour >= DATA.end}), button("Restart", "restart", () => { chosen = null; restart(); }), toggle);
+  view.replaceChildren(...(chosen === null ? overview() : patientView(chosen, view.clientWidth - 40)));
+  drawPopups();
+  if (key) document.querySelector(`[data-key="${key}"]`)?.focus({preventScroll: true});
+}
 const t = DATA.test;
 document.getElementById("about").replaceChildren(
-  el("p", {}, `Levels: high from ${percent(DATA.high)}, medium from ${percent(DATA.medium)}. The model was trained on ${t.patients} real, de-identified patients from the open eICU demo and tested on hospitals it had not seen (AUC ${t.auc.toFixed(2)}; 0.5 is guessing, 1.0 is perfect).`),
-  el("p", {}, `It misses people: in that test, ${t.low_died} of the ${t.deaths} patients who died had been rated low. A low rating never means a patient is safe.`));
-draw();
+  el("p", {}, el("b", {}, "How good is it? "), `The models were trained on real, de-identified patients from the open eICU demo and tested on hospitals they had not seen. The ${NEAR}-hour warning reached an AUC of ${t.warning_auc.toFixed(2)} (0.5 is guessing, 1.0 is perfect), about the same as a simple vital-sign score (${t.simple_auc.toFixed(2)}). It missed cases: ${t.missed} of ${t.danger} danger values followed a low warning. The estimate of dying in hospital reached ${t.stay_auc.toFixed(2)}.`),
+  el("p", {style: "margin-top:4px"}, "The simulation stops whenever a new alarm appears. A low warning never means a patient is safe."));
+let resizing; addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(draw, 150); });
+restart();
 </script>
 </body>
 </html>
